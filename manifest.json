@@ -3,7 +3,7 @@
   "name": "Super Liga Pro - Gestión de campeonatos",
   "short_name": "Super Liga Pro",
   "description": "Gestión profesional de campeonatos con activación por licencia",
-  "start_url": "./Torneos_Pro_V107.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

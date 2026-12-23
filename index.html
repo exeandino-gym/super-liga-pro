@@ -1944,7 +1944,7 @@ async function tpLicenseValidate(code){
  const normalized=String(code||'').trim().toUpperCase();
  if(!/^SLP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized))return {ok:false,message:'El código no tiene el formato esperado.'};
  let response;
- try{response=await fetch('https://raw.githubusercontent.com/exeandino-gym/Licencias-pro/main/licencias.json?ts='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}})}catch(e){return {ok:false,message:'No se pudo conectar para verificar la licencia. Revisá Internet e intentá nuevamente.'}}
+ try{response=await fetch('https://raw.githubusercontent.com/exeandino-gym/Licencias-pro/main/licencias.json?ts='+Date.now(),{cache:'no-store'})}catch(e){return {ok:false,message:'No se pudo conectar para verificar la licencia. Revisá Internet e intentá nuevamente.'}}
  if(!response.ok)return {ok:false,message:'No se encontró licencias.json en la publicación. Avisale al administrador.'};
  let records;try{records=await response.json()}catch(e){return {ok:false,message:'El archivo de licencias no tiene un JSON válido.'}}
  if(!Array.isArray(records))records=records&&Array.isArray(records.licencias)?records.licencias:[];

@@ -1,31 +1,13 @@
-const CACHE='super-liga-pro-v110';
-const ASSETS=[
- './',
- './index.html',
- './Torneos_Pro_V110.html',
- './manifest.json',
- './icon-180.png',
- './icon-192.png',
- './icon-512.png'
-];
-self.addEventListener('install',event=>{
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
-});
-self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(
-  keys.filter(key=>key.startsWith('super-liga-pro-')&&key!==CACHE).map(key=>caches.delete(key))
- )).then(()=>self.clients.claim()));
-});
-self.addEventListener('fetch',event=>{
- if(event.request.method!=='GET')return;
- const url=new URL(event.request.url);
- if(url.origin!==self.location.origin)return;
- if(url.pathname.endsWith('/licencias.json'))return;
- event.respondWith(caches.match(event.request).then(cached=>{
-  if(cached)return cached;
-  return fetch(event.request).then(response=>{
-   if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
-   return response;
-  });
- }));
+const CACHE='super-liga-pro-v107-central-license-fix-1';
+const ASSETS=['./','./index.html','./Torneos_Pro_V107.html','./manifest.json','./icon-180.png','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return;
+ const u=new URL(e.request.url);
+ if(u.hostname==='raw.githubusercontent.com'&&u.pathname.endsWith('/Licencias-pro/main/licencias.json'))return;
+ e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(res=>{
+  if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
+  return res;
+ }).catch(()=>caches.match('./index.html'))));
 });

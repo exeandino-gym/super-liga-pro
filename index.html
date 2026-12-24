@@ -1967,7 +1967,7 @@ async function tpLicenseGate(){
  let finish;const done=new Promise(resolve=>finish=resolve);
  const validate=async()=>{btn.disabled=true;btn.textContent='Verificando…';tpLicenseMessage('Consultando licencia…');const r=await tpLicenseValidate(input.value);btn.disabled=false;btn.textContent='Activar aplicación';if(r.ok){localStorage.setItem(TP_LICENSE_STORAGE,input.value.trim().toUpperCase());tpLicenseMessage('Licencia activa. Bienvenido/a '+r.client+'.',true);gate.classList.remove('tp-show');finish(true);return true;}if(r.clearCode){localStorage.removeItem(TP_LICENSE_STORAGE);input.value='';}tpLicenseMessage(r.message);return false;};
  btn.addEventListener('click',validate);input.addEventListener('keydown',e=>{if(e.key==='Enter')validate()});
- if(saved){const r=await tpLicenseValidate(saved);if(r.ok){gate.classList.remove('tp-show');return true;}tpLicenseMessage(r.message+' Ingresá un código vigente.');}
+ if(saved){const r=await tpLicenseValidate(saved);if(r.ok){gate.classList.remove('tp-show');return true;}if(r.clearCode){localStorage.removeItem(TP_LICENSE_STORAGE);input.value='';}tpLicenseMessage(r.message+' Ingresá un código vigente.');}
  else tpLicenseMessage('Ingresá tu código de activación.');
  return await done;
 }

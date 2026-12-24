@@ -1942,19 +1942,19 @@ function tpLicenseMessage(msg,ok=false){const el=document.getElementById('tpLice
 function tpLicenseShow(msg){const gate=document.getElementById('tpLicenseGate');if(gate)gate.classList.add('tp-show');if(msg)tpLicenseMessage(msg)}
 async function tpLicenseValidate(code){
  const normalized=String(code||'').trim().toUpperCase();
- if(!/^SLP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized))return {ok:false,message:'El código no tiene el formato esperado.'};
+ if(!/^SLP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized))return {ok:false,clearCode:true,message:'El código no tiene el formato esperado.'};
  let response;
  try{response=await fetch('https://raw.githubusercontent.com/exeandino-gym/Licencias-pro/main/licencias.json?ts='+Date.now(),{cache:'no-store'})}catch(e){return {ok:false,message:'No se pudo conectar para verificar la licencia. Revisá Internet e intentá nuevamente.'}}
  if(!response.ok)return {ok:false,message:'No se encontró licencias.json en la publicación. Avisale al administrador.'};
  let records;try{records=await response.json()}catch(e){return {ok:false,message:'El archivo de licencias no tiene un JSON válido.'}}
  if(!Array.isArray(records))records=records&&Array.isArray(records.licencias)?records.licencias:[];
  const lic=records.find(x=>String(x.codigo||'').trim().toUpperCase()===normalized&&String(x.app||'').toUpperCase()==='SLP');
- if(!lic)return {ok:false,message:'Código no encontrado para Super Liga Pro. Revisá que esté cargado correctamente.'};
- if(String(lic.estado||'').toLowerCase()!=='activo')return {ok:false,message:'Esta licencia está bloqueada. Comunicate con el administrador.'};
+ if(!lic)return {ok:false,clearCode:true,message:'Código no encontrado para Super Liga Pro. Revisá que esté cargado correctamente.'};
+ if(String(lic.estado||'').toLowerCase()!=='activo')return {ok:false,clearCode:true,message:'Esta licencia está bloqueada. Comunicate con el administrador.'};
  const expiry=String(lic.vence||'').slice(0,10);
  if(expiry&&expiry!=='2099-12-31'){
   const parts=expiry.split('-').map(Number);if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return {ok:false,message:'La fecha de vencimiento de la licencia no es válida.'};
-  const end=new Date(parts[0],parts[1]-1,parts[2],23,59,59,999);if(Date.now()>end.getTime())return {ok:false,message:'La licencia está vencida. Solicitá la renovación al administrador.'};
+  const end=new Date(parts[0],parts[1]-1,parts[2],23,59,59,999);if(Date.now()>end.getTime())return {ok:false,clearCode:true,message:'La licencia está vencida. Solicitá la renovación al administrador.'};
  }
  return {ok:true,client:String(lic.cliente||'Organizador'),expiry};
 }
@@ -1965,7 +1965,7 @@ async function tpLicenseGate(){
  const saved=localStorage.getItem(TP_LICENSE_STORAGE)||'';
  if(saved)input.value=saved;
  let finish;const done=new Promise(resolve=>finish=resolve);
- const validate=async()=>{btn.disabled=true;btn.textContent='Verificando…';tpLicenseMessage('Consultando licencia…');const r=await tpLicenseValidate(input.value);btn.disabled=false;btn.textContent='Activar aplicación';if(r.ok){localStorage.setItem(TP_LICENSE_STORAGE,input.value.trim().toUpperCase());tpLicenseMessage('Licencia activa. Bienvenido/a '+r.client+'.',true);gate.classList.remove('tp-show');finish(true);return true;}tpLicenseMessage(r.message);return false;};
+ const validate=async()=>{btn.disabled=true;btn.textContent='Verificando…';tpLicenseMessage('Consultando licencia…');const r=await tpLicenseValidate(input.value);btn.disabled=false;btn.textContent='Activar aplicación';if(r.ok){localStorage.setItem(TP_LICENSE_STORAGE,input.value.trim().toUpperCase());tpLicenseMessage('Licencia activa. Bienvenido/a '+r.client+'.',true);gate.classList.remove('tp-show');finish(true);return true;}if(r.clearCode){localStorage.removeItem(TP_LICENSE_STORAGE);input.value='';}tpLicenseMessage(r.message);return false;};
  btn.addEventListener('click',validate);input.addEventListener('keydown',e=>{if(e.key==='Enter')validate()});
  if(saved){const r=await tpLicenseValidate(saved);if(r.ok){gate.classList.remove('tp-show');return true;}tpLicenseMessage(r.message+' Ingresá un código vigente.');}
  else tpLicenseMessage('Ingresá tu código de activación.');

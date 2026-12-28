@@ -72,7 +72,7 @@ window.addEventListener('online',()=>{if(!tpCloudReady&&localStorage.getItem(TP_
 `;
   html=html.replace('async function tpLicenseGate(){',cloud+'async function tpLicenseGate(){');
   const hydrationMarker="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n try{renderAll();save();applyAppBranding();";
-  const hydrationReplacement="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n const cloudRestored=await tpCloudSyncInitialize();if(cloudRestored)return;\n try{renderAll();save();applyAppBranding();";
+  const hydrationReplacement="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n const cloudRestored=await tpCloudSyncInitialize();if(cloudRestored)return;\n try{renderAll();applyAppBranding();";
   if(!html.includes(hydrationMarker))throw new Error('No se encontró el bloque de hidratación local.');
   html=html.replace(hydrationMarker,hydrationReplacement);
   const oldSave="function save(){try{const snapshot=JSON.parse(JSON.stringify(state));delete snapshot.branding;delete snapshot.appTheme;const venue=currentVenue(),venueId=activeVenueId||'predio_principal',storageKey=venue?.storageKey||KEY;tpMediaSaveQueue=tpMediaSaveQueue.then(()=>tpSaveStateSnapshot(snapshot,venueId,storageKey)).catch(err=>{try{toast('No se pudo guardar una imagen. Exportá una copia y revisá el almacenamiento del teléfono.')}catch(_){}});if(venueRegistry){venueRegistry.activeId=activeVenueId;persistVenueRegistry()}return tpMediaSaveQueue}catch(e){try{toast('No se pudo preparar el guardado. Exportá una copia de seguridad.')}catch(_){}}}";

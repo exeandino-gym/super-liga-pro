@@ -68,7 +68,7 @@ function tpCloudScheduleSave(){
  };
  tpCloudTimer=setTimeout(run,1200);
 }
-window.addEventListener('online',()=>{if(tpCloudReady)tpCloudScheduleSave()});
+window.addEventListener('online',()=>{if(!tpCloudReady&&localStorage.getItem(TP_LICENSE_STORAGE))tpCloudSyncInitialize();else if(tpCloudReady)tpCloudScheduleSave()});
 `;
   html=html.replace('async function tpLicenseGate(){',cloud+'async function tpLicenseGate(){');
   const hydrationMarker="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n try{renderAll();save();applyAppBranding();";

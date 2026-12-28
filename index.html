@@ -71,12 +71,16 @@ function tpCloudScheduleSave(){
 window.addEventListener('online',()=>{if(tpCloudReady)tpCloudScheduleSave()});
 `;
   html=html.replace('async function tpLicenseGate(){',cloud+'async function tpLicenseGate(){');
+  const hydrationMarker="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n try{renderAll();save();applyAppBranding();";
+  const hydrationReplacement="catch(e){console.warn('Torneos Pro: error al preparar datos',e)}\n const cloudRestored=await tpCloudSyncInitialize();if(cloudRestored)return;\n try{renderAll();save();applyAppBranding();";
+  if(!html.includes(hydrationMarker))throw new Error('No se encontró el bloque de hidratación local.');
+  html=html.replace(hydrationMarker,hydrationReplacement);
   const oldSave="function save(){try{const snapshot=JSON.parse(JSON.stringify(state));delete snapshot.branding;delete snapshot.appTheme;const venue=currentVenue(),venueId=activeVenueId||'predio_principal',storageKey=venue?.storageKey||KEY;tpMediaSaveQueue=tpMediaSaveQueue.then(()=>tpSaveStateSnapshot(snapshot,venueId,storageKey)).catch(err=>{try{toast('No se pudo guardar una imagen. Exportá una copia y revisá el almacenamiento del teléfono.')}catch(_){}});if(venueRegistry){venueRegistry.activeId=activeVenueId;persistVenueRegistry()}return tpMediaSaveQueue}catch(e){try{toast('No se pudo preparar el guardado. Exportá una copia de seguridad.')}catch(_){}}}";
   const newSave=oldSave.replace("if(venueRegistry){venueRegistry.activeId=activeVenueId;persistVenueRegistry()}return tpMediaSaveQueue","if(venueRegistry){venueRegistry.activeId=activeVenueId;persistVenueRegistry()}if(tpCloudReady)tpCloudScheduleSave();return tpMediaSaveQueue");
   if(!html.includes(oldSave))throw new Error('No se encontró la función save en la versión base.');
   html=html.replace(oldSave,newSave);
   const oldBoot="await tpLicenseGate();\n const splashStarted=Date.now(),splash=document.getElementById('torneosProSplash');";
-  const newBoot="await tpLicenseGate();\n const cloudRestored=await tpCloudSyncInitialize();if(cloudRestored)return;\n const splashStarted=Date.now(),splash=document.getElementById('torneosProSplash');";
+  const newBoot="await tpLicenseGate();\n const splashStarted=Date.now(),splash=document.getElementById('torneosProSplash');";
   if(!html.includes(oldBoot))throw new Error('No se encontró el inicio de la versión base.');
   html=html.replace(oldBoot,newBoot);
   document.open();document.write(html);document.close();

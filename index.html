@@ -19,7 +19,7 @@
   if(!response.ok)throw new Error('No se pudo descargar la aplicación base.');
   let html=await response.text();
   const start=html.indexOf('async function tpLicenseValidate(code){');
-  const end=html.indexOf('\\nasync function tpLicenseGate(){',start);
+  const end=html.indexOf('\nasync function tpLicenseGate(){',start);
   if(start<0||end<0)throw new Error('No se encontró el módulo de activación esperado.');
   const license=`async function tpLicenseValidate(code){
  const normalized=String(code||'').trim().toUpperCase();
@@ -44,7 +44,30 @@ async function tpCloudBuildSnapshot(){const localStorageItems=[];for(let i=0;i<l
 async function tpCloudSaveLocalBackup(payload){const request=indexedDB.open(TP_CLOUD_RECOVERY_DB,1);const db=await new Promise((resolve,reject)=>{request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('backups'))request.result.createObjectStore('backups')};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});await new Promise((resolve,reject)=>{const tx=db.transaction('backups','readwrite');tx.objectStore('backups').put({createdAt:new Date().toISOString(),payload},'latest');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}
 async function tpCloudApplySnapshot(payload,version){if(!payload||payload.schema!=='torneos-pro-cloud-v1'||!Array.isArray(payload.localStorage)||!Array.isArray(payload.media))throw new Error('La copia de la nube no tiene un formato válido.');await tpCloudSaveLocalBackup(await tpCloudBuildSnapshot());const remove=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&tpCloudIsAppKey(key)&&!tpCloudIsPrivateKey(key))remove.push(key)}remove.forEach(key=>localStorage.removeItem(key));payload.localStorage.forEach(item=>{if(item&&typeof item.key==='string'&&typeof item.value==='string'&&tpCloudIsAppKey(item.key)&&!tpCloudIsPrivateKey(item.key))localStorage.setItem(item.key,item.value)});const db=await tpOpenMediaDB();await new Promise((resolve,reject)=>{const tx=db.transaction('media','readwrite'),store=tx.objectStore('media');store.clear();payload.media.forEach(item=>{if(item&&typeof item.key==='string')store.put(item.value,item.key)});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('No se pudieron recuperar las imágenes de la nube.'))});tpCloudSetMeta(version);localStorage.removeItem(TP_CLOUD_SYNC_PENDING_KEY);location.reload();return true}
 async function tpCloudSyncInitialize(){tpCloudReady=false;try{await save();await tpMediaSaveQueue;const local=await tpCloudBuildSnapshot(),meta=tpCloudMeta(),pending=localStorage.getItem(TP_CLOUD_SYNC_PENDING_KEY)==='1',cloud=await tpCloudRequest('load');if(Number(cloud.version||0)===0){const result=await tpCloudRequest('save',{payload:local,expected_version:0});tpCloudSetMeta(result.version);localStorage.removeItem(TP_CLOUD_SYNC_PENDING_KEY);tpCloudReady=true;return false}if(pending){if(Number(meta.version||0)===Number(cloud.version||0)){const result=await tpCloudRequest('save',{payload:local,expected_version:Number(cloud.version)});tpCloudSetMeta(result.version);localStorage.removeItem(TP_CLOUD_SYNC_PENDING_KEY);tpCloudReady=true;return false}await tpCloudSaveLocalBackup(local);toast('Hay cambios locales pendientes y otro dispositivo tiene una versión más reciente. Tus datos locales se conservaron y no se sobrescribieron. Contactá al administrador antes de seguir editando.');return false}if(Number(meta.version||0)<Number(cloud.version||0)){await tpCloudApplySnapshot(cloud.payload,cloud.version);return true}if(Number(meta.version||0)>Number(cloud.version||0)){const result=await tpCloudRequest('save',{payload:local,expected_version:Number(cloud.version)});tpCloudSetMeta(result.version);tpCloudReady=true;return false}tpCloudReady=true;return false}catch(error){tpCloudReady=false;console.warn('Licencias Pro: sincronización en nube no disponible',error);toast('No se pudo sincronizar con la nube. La aplicación seguirá guardando localmente; revisá la conexión para recuperar la sincronización.');return false}}
-function tpCloudScheduleSave(){if(!tpCloudReady)return;localStorage.setItem(TP_CLOUD_SYNC_PENDING_KEY,'1');clearTimeout(tpCloudTimer);tpCloudTimer=setTimeout(async()=>{if(tpCloudBusy)return;tpCloudBusy=true;try{await tpMediaSaveQueue;const payload=await tpCloudBuildSnapshot(),meta=tpCloudMeta(),result=await tpCloudRequest('save',{payload,expected_version:Number(meta.version)||0});tpCloudSetMeta(result.version);localStorage.removeItem(TP_CLOUD_SYNC_PENDING_KEY)}catch(error){if(error.conflict){tpCloudReady=false;toast('Se detectaron cambios en otro dispositivo. Tus cambios quedaron guardados en este equipo y no se sobrescribieron.')}else toast('Cambios guardados en este equipo; se sincronizarán cuando vuelva la conexión.')}finally{tpCloudBusy=false}},1200)}
+let tpCloudDirtyRevision=0;
+function tpCloudScheduleSave(){
+ if(!tpCloudReady)return;
+ tpCloudDirtyRevision++;
+ const revision=tpCloudDirtyRevision;
+ localStorage.setItem(TP_CLOUD_SYNC_PENDING_KEY,'1');
+ clearTimeout(tpCloudTimer);
+ const run=async()=>{
+  if(tpCloudBusy){tpCloudTimer=setTimeout(run,1000);return}
+  tpCloudBusy=true;
+  try{
+   await tpMediaSaveQueue;
+   const payload=await tpCloudBuildSnapshot(),meta=tpCloudMeta();
+   const result=await tpCloudRequest('save',{payload,expected_version:Number(meta.version)||0});
+   tpCloudSetMeta(result.version);
+   if(revision===tpCloudDirtyRevision)localStorage.removeItem(TP_CLOUD_SYNC_PENDING_KEY);
+   else tpCloudScheduleSave();
+  }catch(error){
+   if(error.conflict){tpCloudReady=false;toast('Se detectaron cambios en otro dispositivo. Tus cambios quedaron guardados en este equipo y no se sobrescribieron.')}
+   else toast('Cambios guardados en este equipo; se sincronizarán cuando vuelva la conexión.');
+  }finally{tpCloudBusy=false}
+ };
+ tpCloudTimer=setTimeout(run,1200);
+}
 window.addEventListener('online',()=>{if(tpCloudReady)tpCloudScheduleSave()});
 `;
   html=html.replace('async function tpLicenseGate(){',cloud+'async function tpLicenseGate(){');

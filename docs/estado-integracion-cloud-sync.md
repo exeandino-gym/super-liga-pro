@@ -17,6 +17,7 @@
 - Multimedia separada del estado JSON en IndexedDB `torneos_pro_media_v49`, object store `media`.
 - Claves multimedia existentes: `venue_media_<id>` y `app_branding`.
 - Adaptador existente `sdk/super-liga-pro-cloud-sync.js`: usa la función central `app-sync`, carga versión remota, envía payload y multimedia y expone restauración explícita.
+- Corrección añadida el 29/12: la restauración multimedia ahora reemplaza el contenido completo de IndexedDB en una sola transacción (limpia claves antiguas y valida que solo entren `venue_media_<id>` y `app_branding`), evitando mezclar imágenes locales obsoletas con la copia remota.
 - Backend `app-sync`: validación de licencia, versionado optimista `expected_version`, bucket privado `app-media-private` y respuesta HTTP 409 ante conflicto.
 
 ## Integración añadida en esta rama

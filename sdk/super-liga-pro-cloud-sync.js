@@ -126,14 +126,14 @@ export function createSuperLigaProCloudSync({
     return { data, media, version, updatedAt, hasRemoteData: version > 0 };
   }
 
-  function save(snapshot) {
+  function save(snapshot, mediaSnapshot) {
     const operation = queue.then(async () => {
       if (version === null) throw new Error("Primero hay que cargar la versión remota y resolver la inicialización.");
       if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
         throw new TypeError("El estado local no tiene un formato válido.");
       }
       onStatus("saving");
-      const media = await readMedia();
+      const media = Array.isArray(mediaSnapshot) ? mediaSnapshot : await readMedia();
       try {
         const result = await request("save", { payload: snapshot, media, expected_version: version });
         version = Number(result.version);

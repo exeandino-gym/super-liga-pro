@@ -12,7 +12,8 @@ Aplicación PWA de gestión de torneos.
 - La información de cada organizador se sincroniza mediante `app-sync`, separada por licencia.
 - El SDK reutilizable está documentado en el repositorio `Licencias-pro` dentro de `sdk/licencias-pro-sync.js`.
 - La app mantiene guardado local para trabajar con rapidez y conserva los archivos multimedia en IndexedDB; la sincronización incluye el almacenamiento local de la app y los medios guardados en IndexedDB.
-- Los guardados se versionan para detectar ediciones simultáneas. Si hay conflicto, los cambios locales permanecen en el dispositivo y no se sobrescriben automáticamente. El indicador de nube permite recuperar la versión remota después de conservar una copia local.
+- La sincronización rechaza copias superiores a 3,5 MB antes de enviarlas (el servidor admite hasta 4 MB), para evitar fallos por tamaño. En ese caso los datos siguen guardados localmente; hay que reducir imágenes/escudos o separar los archivos multimedia en almacenamiento remoto antes de habilitar copias mayores.
+- Los guardados se versionan para detectar ediciones simultáneas. Si hay conflicto, los cambios locales permanecen en el dispositivo y se conserva una copia local de recuperación. Si un dispositivo no tiene metadatos de sincronización pero sí datos reales, no se restaura la nube automáticamente: se muestra el conflicto para evitar pérdida silenciosa.
 
 ## Recuperación
 - El Panel Maestro ofrece descarga de copias JSON y restauración protegida.

@@ -100,8 +100,12 @@ export function createSuperLigaProCloudSync({
     await new Promise((resolve, reject) => {
       const tx = db.transaction(mediaStoreName, "readwrite");
       const store = tx.objectStore(mediaStoreName);
+      // La copia remota es un snapshot completo: borrar claves anteriores evita
+      // conservar imágenes huérfanas o datos de una copia local distinta.
+      store.clear();
       for (const entry of entries) {
-        if (!entry || typeof entry.key !== "string" || !entry.key) {
+        if (!entry || typeof entry.key !== "string" || !entry.key ||
+            !/^venue_media_[A-Za-z0-9_-]+$/.test(entry.key) && entry.key !== "app_branding") {
           tx.abort();
           reject(new Error("Se encontró una referencia multimedia remota inválida."));
           return;

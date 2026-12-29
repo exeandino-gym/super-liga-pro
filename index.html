@@ -23,7 +23,7 @@
   if(start<0||end<0)throw new Error('No se encontró el módulo de activación esperado.');
   const license=`async function tpLicenseValidate(code){
  const normalized=String(code||'').trim().toUpperCase();
- if(!/^SLP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized))return {ok:false,clearCode:true,message:'El código no tiene el formato esperado.'};
+ if(!/^SLP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(normalized))return {ok:false,clearCode:true,message:'El código no tiene el formato esperado.'};
  try{
   const response=await fetch('https://qjyczsqnyjesytqhhhwv.supabase.co/functions/v1/license-validate',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_J2JyP6SaZY9SOJltVIV_ww_OeJFylIN'},body:JSON.stringify({app_key:'SLP',code:normalized})});
   const data=await response.json().catch(()=>({}));

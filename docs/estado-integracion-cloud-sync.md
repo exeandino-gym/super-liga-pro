@@ -4,39 +4,55 @@
 
 - Rama de trabajo: `app-sync-integration-v1`
 - Rama base: `integracion-licencias-pro`
-- Archivo de aplicación base: `Torneos_Pro_V110.html`
-- Backend: proyecto Supabase `qjyczsqnyjesytqhhhwv`
-- Edge Function `app-sync`: ACTIVE, versión 9.
-- El código fuente de `supabase/functions/app-sync/index.ts` en la rama `central-sync-reliability-v1` coincide exactamente con el código desplegado de la versión 9.
+- Archivo de aplicación base: `Torneos_Pro_V110.html` (se conserva sin modificar).
+- Punto de integración: `index.html`, que envuelve y prepara V110 antes de iniciarlo.
+- Backend: proyecto Supabase `qjyczsqnyjesytqhhhwv`.
+- Edge Function `app-sync`: ACTIVE, versión desplegada 9.
+- `private.app_data` continúa sin registros de Super Liga Pro; no se ha hecho una prueba real de dos dispositivos.
+- No se han desplegado cambios nuevos en Supabase ni publicado esta rama.
 
-## Componentes existentes que se conservan
+## Componentes existentes conservados
 
 - Estado deportivo separado por predio en `localStorage`, con `VENUES_META_KEY` y `storageKey` por predio.
 - Multimedia separada del estado JSON en IndexedDB `torneos_pro_media_v49`, object store `media`.
 - Claves multimedia existentes: `venue_media_<id>` y `app_branding`.
-- Backend `app-sync`: carga y guardado por licencia, versionado optimista `expected_version`, paquete multimedia privado y respuesta HTTP 409 ante conflicto.
-- Bucket privado `app-media-private`.
+- Adaptador existente `sdk/super-liga-pro-cloud-sync.js`: usa la función central `app-sync`, carga versión remota, envía payload y multimedia y expone restauración explícita.
+- Backend `app-sync`: validación de licencia, versionado optimista `expected_version`, bucket privado `app-media-private` y respuesta HTTP 409 ante conflicto.
 
-## Trabajo añadido en esta rama
+## Integración añadida en esta rama
 
-- `sdk/super-liga-pro-cloud-sync.js`: adaptador específico que reutiliza el IndexedDB existente y envía/recibe el paquete multimedia junto con el payload de la aplicación.
-- El adaptador no incluye claves secretas, no borra medios locales, no fuerza restauraciones y no sobrescribe conflictos.
-- La función `save` requiere una carga previa (`load`) para obtener la versión remota; evita inicializar o sobrescribir datos sin resolver antes el estado remoto.
+- `index.html` importa el adaptador existente; no se creó un segundo motor de sincronización.
+- Se construye un snapshot que incluye el registro de predios, el estado de cada predio, el predio activo, configuración de marca y el paquete IndexedDB.
+- El guardado remoto se programa después del guardado local, con debounce de 1,4 segundos.
+- Al recuperar conexión se reintenta la inicialización o el guardado pendiente.
+- Si existe copia remota y el dispositivo no tiene datos, se pide confirmación antes de restaurarla.
+- Si existen datos locales y remotos sin una referencia de sincronización previa, el usuario elige entre restaurar la nube, conservar/subir este dispositivo o decidir más tarde.
+- Si otro dispositivo guardó una versión más nueva mientras este dispositivo tiene cambios locales, se detiene ante el conflicto; no se sobrescribe automáticamente.
+- Se actualizó la caché PWA e incluyó el adaptador para su disponibilidad sin conexión.
+- Se realizaron comprobaciones estáticas de sintaxis sobre el cargador, el HTML transformado y el adaptador.
 
-## Pendiente antes de integrar en la aplicación
+## Corrección preparada en Licencias Pro
 
-1. Conectar el adaptador a `Torneos_Pro_V110.html` en esta rama, sin tocar `main` ni la rama estable.
-2. Construir un snapshot que incluya el registro de predios y el estado de cada predio, no solo el predio activo.
-3. Implementar una decisión explícita en el primer inicio: restaurar remoto o conservar/subir local. No descartar datos locales automáticamente.
-4. Programar guardado remoto después del guardado local, con debounce y reintento al recuperar conexión.
-5. Mostrar estado de sincronización y detenerse ante HTTP 409; nunca resolver conflictos sobrescribiendo automáticamente.
-6. Probar con una licencia de prueba en dos dispositivos, incluyendo imágenes y logos, antes de cualquier publicación.
-7. Diseñar limpieza de objetos multimedia antiguos con período de gracia y verificación de referencias. No ejecutar borrados durante las pruebas.
+En la rama `central-sync-reliability-v1` del repositorio Licencias Pro:
+- El SDK central ahora devuelve y conserva el paquete multimedia al cargar/guardar.
+- `app-sync` limpia el objeto multimedia anterior después de confirmar que la base de datos apunta al nuevo objeto.
+- El servidor elimina el campo reservado `__media_object` del payload recibido del cliente.
+
+Estos cambios están preparados en GitHub, pero **todavía no están desplegados** en la función de Supabase versión 9.
+
+## Pendiente antes de publicar
+
+1. Desplegar primero la corrección de `app-sync` en un entorno de prueba y verificar guardados con/sin imágenes.
+2. Probar con una licencia de prueba en dos dispositivos: primer inicio, restauración, cambios sucesivos y conflicto HTTP 409.
+3. Verificar sincronización de todos los predios, logos, escudos y multimedia.
+4. Verificar reintentos sin conexión y que los datos locales permanezcan intactos.
+5. Revisar la limpieza de objetos multimedia antiguos y sus respaldos.
+6. Recién después aprobar publicación y despliegue.
 
 ## Restricciones
 
 - No modificar `main`.
 - No modificar ni publicar la versión estable V107.
 - No desplegar cambios en Supabase producción sin pruebas y aprobación explícita.
-- No poner `service_role` ni secretos en código cliente.
+- No incluir `service_role` ni secretos en código cliente.
 - Ante errores de red o conflictos, conservar intactos los datos locales.

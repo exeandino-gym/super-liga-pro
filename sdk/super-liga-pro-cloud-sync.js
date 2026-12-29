@@ -166,6 +166,7 @@ export function createSuperLigaProCloudSync({
     load,
     save,
     restore,
+    readMediaSnapshot: readMedia,
     getVersion: () => version,
     getUpdatedAt: () => updatedAt,
   });

@@ -12,7 +12,7 @@ Aplicación PWA de gestión de torneos.
 - La información de cada organizador se sincroniza mediante `app-sync`, separada por licencia.
 - El SDK reutilizable está documentado en el repositorio `Licencias-pro` dentro de `sdk/licencias-pro-sync.js`.
 - La app mantiene guardado local para trabajar con rapidez y conserva los archivos multimedia en IndexedDB; la sincronización incluye el almacenamiento local de la app y los medios guardados en IndexedDB.
-- La sincronización rechaza copias superiores a 3,5 MB antes de enviarlas (el servidor admite hasta 4 MB), para evitar fallos por tamaño. En ese caso los datos siguen guardados localmente; hay que reducir imágenes/escudos o separar los archivos multimedia en almacenamiento remoto antes de habilitar copias mayores.
+- Los datos del torneo se guardan en `private.app_data` con control optimista de versiones. Los archivos multimedia de IndexedDB se almacenan aparte en el bucket privado `app-media-private`, con objetos por licencia y versión; el límite actual es 20 MB para multimedia y 3,5 MB para metadatos. El acceso pasa por `app-sync`, que valida la licencia y no expone el bucket públicamente.
 - Los guardados se versionan para detectar ediciones simultáneas. Si hay conflicto, los cambios locales permanecen en el dispositivo y se conserva una copia local de recuperación. Si un dispositivo no tiene metadatos de sincronización pero sí datos reales, no se restaura la nube automáticamente: se muestra el conflicto para evitar pérdida silenciosa.
 
 ## Recuperación

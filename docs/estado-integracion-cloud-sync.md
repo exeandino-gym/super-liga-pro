@@ -24,6 +24,7 @@
 
 - `index.html` importa el adaptador existente; no se creó un segundo motor de sincronización.
 - Se construye un snapshot que incluye el registro de predios, el estado de cada predio, el predio activo, configuración de marca y el paquete IndexedDB.
+- La detección de instalación con datos contempla también el registro de predios y la configuración de marca, aunque todavía no haya equipos o partidos; así no se omite la configuración inicial del organizador.
 - El guardado remoto se programa después del guardado local, con debounce de 1,4 segundos.
 - Al recuperar conexión se reintenta la inicialización o el guardado pendiente.
 - Si existe copia remota y el dispositivo no tiene datos, se pide confirmación antes de restaurarla.
@@ -40,6 +41,7 @@ En la rama `central-sync-reliability-v1` del repositorio Licencias Pro:
 - El servidor elimina el campo reservado `__media_object` del payload recibido del cliente.
 
 Estos cambios están preparados en GitHub, pero **todavía no están desplegados** en la función de Supabase versión 9.
+- Verificación adicional: el código recuperado directamente de Supabase versión 9 no coincide byte a byte con `supabase/functions/app-sync/index.ts` de GitHub. La diferencia incluye la limpieza del campo reservado `__media_object` y su uso en el payload. No desplegar hasta revisar y validar esta diferencia.
 
 ## Pendiente antes de publicar
 

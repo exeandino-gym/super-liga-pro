@@ -78,3 +78,14 @@ Estos cambios están preparados en GitHub, pero **todavía no están desplegados
 3. Probar carga inicial, guardado de estado, multimedia, restauración y conflicto entre dos dispositivos.
 4. Confirmar que los registros solo aparecen en `private.app_data_staging` y que el bucket privado de staging contiene únicamente objetos de prueba.
 5. No cambiar el endpoint de producción ni desplegar la corrección en `app-sync` hasta completar esas pruebas y recibir aprobación.
+
+
+## Rama de prueba funcional aislada
+
+- Rama creada: `app-sync-staging-test`, basada en `app-sync-integration-v1`.
+- Esta rama cambia únicamente el endpoint de sincronización del adaptador a `app-sync-staging`; la rama de integración original conserva su endpoint de producción.
+- El adaptador acepta explícitamente solo `app-sync` o `app-sync-staging` como nombre de función.
+- Se creó una licencia temporal de prueba para SLP, asociada a un cliente interno de prueba, con vencimiento de 7 días. El código se entregó al usuario en esta conversación y no se guardó en GitHub.
+- La licencia de prueba no corresponde a ningún organizador y no debe utilizarse para datos reales.
+- El staging sigue vacío hasta que la copia de prueba se abra y se guarden datos.
+- La prueba de extremo a extremo desde dos dispositivos sigue pendiente: no afirmar sincronización real hasta completar el recorrido en ambos.

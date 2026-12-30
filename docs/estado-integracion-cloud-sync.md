@@ -59,3 +59,22 @@ Estos cambios están preparados en GitHub, pero **todavía no están desplegados
 - No desplegar cambios en Supabase producción sin pruebas y aprobación explícita.
 - No incluir `service_role` ni secretos en código cliente.
 - Ante errores de red o conflictos, conservar intactos los datos locales.
+
+
+## Entorno de pruebas aislado creado el 29/12/2026
+
+- Se creó y desplegó la Edge Function independiente `app-sync-staging`, versión 1, en el mismo proyecto Supabase.
+- La función de staging valida licencias contra el registro central de Licencias Pro, pero **no escribe en la tabla de producción**: utiliza exclusivamente `private.app_data_staging`.
+- El almacenamiento multimedia también está separado: bucket privado `app-media-staging`. La función staging no usa `app-media-private`.
+- La tabla staging tiene una fila por licencia, con payload JSON, versión y fecha de actualización; su referencia a la licencia conserva la integridad referencial.
+- Comprobación posterior al despliegue: función ACTIVE; tabla y bucket staging presentes; `private.app_data` = 0 filas y `private.app_data_staging` = 0 filas.
+- Se verificó estáticamente que staging usa la tabla y bucket aislados, elimina el campo reservado `__media_object` recibido desde el cliente y mantiene control optimista de versión.
+- La rama de la aplicación todavía apunta a `app-sync`; **no se cambió el endpoint de Super Liga Pro**. El entorno staging no recibe tráfico de la aplicación real.
+
+### Próxima validación necesaria
+
+1. Crear o identificar una licencia de prueba activa para Super Liga Pro (no usar la licencia de producción del organizador).
+2. Configurar una copia de prueba de la app para apuntar a `/functions/v1/app-sync-staging`.
+3. Probar carga inicial, guardado de estado, multimedia, restauración y conflicto entre dos dispositivos.
+4. Confirmar que los registros solo aparecen en `private.app_data_staging` y que el bucket privado de staging contiene únicamente objetos de prueba.
+5. No cambiar el endpoint de producción ni desplegar la corrección en `app-sync` hasta completar esas pruebas y recibir aprobación.

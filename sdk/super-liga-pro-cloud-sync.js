@@ -9,6 +9,7 @@ export function createSuperLigaProCloudSync({
   publishableKey,
   getLicenseCode,
   appKey = "SLP",
+  functionName = "app-sync",
   mediaDbName = "torneos_pro_media_v49",
   mediaStoreName = "media",
   onStatus = () => {},
@@ -22,7 +23,8 @@ export function createSuperLigaProCloudSync({
   if (!key) throw new TypeError("Falta la clave pública de Supabase.");
   if (!/^[A-Z0-9_-]{2,20}$/.test(app)) throw new TypeError("Código de aplicación no válido.");
 
-  const endpoint = base + "/functions/v1/app-sync";
+  if (!["app-sync", "app-sync-staging"].includes(functionName)) throw new TypeError("Función de sincronización no permitida.");
+  const endpoint = base + "/functions/v1/" + functionName;
   let version = null;
   let updatedAt = null;
   let queue = Promise.resolve();

@@ -1,0 +1,45 @@
+name: Publish Super Liga Pro staging preview
+
+on:
+  push:
+    branches:
+      - app-sync-staging-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-staging-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+      - name: Verify staging app files
+        run: |
+          test -s index.html
+          test -s Torneos_Pro_V110.html
+          test -s sdk/super-liga-pro-cloud-sync.js
+          echo "Staging app files verified."
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy staging preview
+        id: deployment
+        uses: actions/deploy-pages@v4

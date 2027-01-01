@@ -15,7 +15,7 @@
 (async function(){
  const status=document.getElementById('status'),spinner=document.getElementById('spinner'),retry=document.getElementById('retry');
  try{
-  const response=await fetch('./Torneos_Pro_V107.html',{cache:'no-store'});
+  const response=await fetch('./Torneos_Pro_V110.html',{cache:'no-store'});
   if(!response.ok)throw new Error('No se pudo descargar la aplicación base.');
   let html=await response.text();
   const start=html.indexOf('async function tpLicenseValidate(code){');
